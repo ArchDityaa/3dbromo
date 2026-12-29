@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Bromo — The First Light</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Manrope:wght@400;500;600&display=swap');
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151e29;color:#fff}
+body{font-family:Manrope,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#world{position:absolute;inset:0}
+#world canvas{cursor:grab}
+#world canvas:active{cursor:grabbing}
+.overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,13,21,.54),transparent 23%,transparent 88%,rgba(15,23,34,.11))}
+.top{position:absolute;top:5.2%;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+.brand,.location{display:flex;align-items:center;gap:12px;font-size:9px;letter-spacing:3.5px;font-weight:500;color:rgba(255,250,239,.85)}
+.brand svg{width:39px;height:24px}
+.location{letter-spacing:2.5px;font-size:9px}
+.location i{display:block;width:5px;height:5px;border-radius:50%;background:#ffddaa;box-shadow:0 0 10px #ffd18b}
+.caption{position:absolute;bottom:8.5%;left:5%;text-shadow:0 2px 20px #131b2760}
+.eyebrow{display:flex;align-items:center;gap:13px;font-size:9px;letter-spacing:4px;color:#fae4c3;text-transform:uppercase}
+.eyebrow:before{content:"";width:32px;height:1px;background:#e9bf85}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(46px,6.6vw,112px);line-height:1.05;font-weight:300;letter-spacing:-2px;margin:10px 0 9px;color:#fff9ec}
+.sub{font-size:9px;letter-spacing:3.2px;color:#f5f0e0b8;display:flex;align-items:center;gap:13px}
+.sub span{width:3px;height:3px;border-radius:50%;background:#e4b679}
+.controls{position:absolute;right:5%;bottom:9%;display:flex;gap:10px;pointer-events:auto}
+button{display:grid;place-items:center;background:#17212d36;backdrop-filter:blur(10px);border:1px solid #fff4dc52;border-radius:50%;width:45px;height:45px;color:#fff8e8;cursor:pointer;transition:background .3s,border-color .3s,transform .3s}
+button:hover{background:#fff3dc25;border-color:#fff8e8a0;transform:translateY(-2px)}
+button svg{width:17px;height:17px}
+button:focus-visible{outline:2px solid #ffdfad;outline-offset:4px}
+.progress{position:absolute;bottom:4%;left:5%;right:5%;height:1px;background:#fff4df2d}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,#d19963,#ffedce);box-shadow:0 0 8px #ffbf7280}
+#loading{position:absolute;inset:0;display:grid;place-items:center;z-index:10;background:radial-gradient(ellipse at 60% 70%,#a87859,#41404a 45%,#172735);transition:opacity 1.25s ease;pointer-events:none}
+#loading.hide{opacity:0}
+.load-inner{text-align:center}
+.load-inner svg{width:67px;color:#ffdeb0}
+.load-inner p{font-size:9px;letter-spacing:5px;color:#fff0cf;margin:18px 0}
+.load-line{height:1px;width:130px;margin:24px auto;background:#ffffff25;overflow:hidden}
+.load-line:after{content:"";display:block;width:60%;height:100%;background:#ffdeb0;animation:loading 1.5s ease-in-out infinite}
+@keyframes loading{from{transform:translateX(-110%)}to{transform:translateX(180%)}}
+#ui{opacity:0;transition:opacity 1.8s ease}
+#ui.show{opacity:1}
+@media(max-width:600px){
+.top{top:4%;left:6%;right:6%}
+.brand{font-size:8px;letter-spacing:2.5px;gap:8px}
+.brand svg{width:30px}
+.location{font-size:7px;letter-spacing:1.3px;gap:7px}
+.caption{left:6%;bottom:12%}
+h1{font-size:clamp(45px,11vw,68px);letter-spacing:-1px}
+.eyebrow{font-size:8px;letter-spacing:3px}
+.sub{font-size:7px;letter-spacing:2px}
+.controls{bottom:4%;right:6%}
+button{width:38px;height:38px}
+.progress{left:6%;right:calc(6% + 105px);bottom:calc(4% + 19px)}
+}
+</style>
+<script type="importmap">
+{
+  "imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="world"></div>
+<div class="overlay" id="ui">
+  <div class="shade"></div>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round">
+        <path d="M1 23 14 8 20 15 28 3 47 23H1Z"/>
+        <path d="M8 23 17 12M20 15l-5 8M28 3l-2 11 4-2 7 11M23 10l5 4"/>
+        <circle cx="9" cy="5" r="2.7"/>
+      </svg>
+      NUSANTARA
+    </div>
+    <div class="location"><i></i>JAWA TIMUR &nbsp; / &nbsp; INDONESIA</div>
+  </div>
+  <div class="caption">
+    <div class="eyebrow">Cahaya pertama</div>
+    <h1>Gunung Bromo</h1>
+    <div class="sub">TENGGER <span></span> 2.329 MDPL</div>
+  </div>
+  <div class="controls">
+    <button id="pause" aria-label="Jeda animasi" title="Jeda / Putar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    </button>
+    <button id="fullscreen" aria-label="Layar penuh" title="Layar penuh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg>
+    </button>
+  </div>
+  <div class="progress"><div id="progress"></div></div>
+</div>
+<div id="loading">
+  <div class="load-inner">
+    <svg viewBox="0 0 80 42" fill="none" stroke="currentColor" stroke-width="1.1">
+      <path d="M2 39 23 14 33 25 47 5 78 39H2Z M13 39 28 20M33 25l-9 14M47 5l-4 19 7-4 12 19"/>
+      <circle cx="15" cy="8" r="4"/>
+    </svg>
+    <p>GUNUNG BROMO</p>
+    <div class="load-line"></div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+const world=document.getElementById('world');
+const renderer=new THREE.WebGLRenderer({
+  antialias:false,alpha:false,powerPreference:'high-performance',
+  preserveDrawingBuffer:false
+});
+renderer.setPixelRatio(1);
+renderer.autoClear=false;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+world.appendChild(renderer.domElement);
+
+const mobile=matchMedia('(pointer:coarse)').matches;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.08,260);
+const postScene=new THREE.Scene();
+const postCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+
+const target=new THREE.WebGLRenderTarget(1,1,{
+  minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,
+  format:THREE.RGBAFormat,type:THREE.UnsignedByteType,
+  depthBuffer:true,stencilBuffer:false
+});
+target.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);
+target.depthTexture.minFilter=THREE.NearestFilter;
+target.depthTexture.magFilter=THREE.NearestFilter;
+
+const clock=new THREE.Clock();
+const TAU=Math.PI*2;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const mix=(a,b,t)=>a+(b-a)*t;
+function smooth(a,b,x){
+  let t=clamp((x-a)/(b-a));
+  return t*t*(3-2*t);
+}
+let seed=741293;
+function random(){
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+  return seed/4294967296;
+}
+
+const NS=256;
+const table=new Float32Array(NS*NS);
+for(let i=0;i<table.length;i++)table[i]=random();
+function n2(x,y){
+  const ix=Math.floor(x),iy=Math.floor(y);
+  let u=x-ix,v=y-iy;
+  u=u*u*(3-2*u);v=v*v*(3-2*v);
+  const a=(iy&255)*256,b=((iy+1)&255)*256;
+  const c=ix&255,d=(ix+1)&255;
+  return mix(mix(table[a+c],table[a+d],u),mix(table[b+c],table[b+d],u),v);
+}
+function fbm(x,z,oct=5){
+  let a=.53,f=0;
+  for(let k=0;k<oct;k++){
+    f+=a*n2(x,z);
+    const p=x*1.64-z*1.23+13.4;
+    z=x*1.23+z*1.64+7.9;x=p;
+    a*=.49;
+  }
+  return f;
+}
+function ridged(x,z,oct=5){
+  let a=.56,f=0;
+  for(let k=0;k<oct;k++){
+    let t=1-Math.abs(2*n2(x,z)-1);
+    f+=a*t*t;
+    const p=x*1.68-z*1.21+31.3;
+    z=x*1.21+z*1.68-13.1;x=p;
+    a*=.49;
+  }
+  return f;
+}
+
+// Noise atlas: small-scale geology, cloud detail and particle variation.
+const px=new Uint8Array(256*256*4);
+for(let y=0;y<256;y++){
+  for(let x=0;x<256;x++){
+    let i=(y*256+x)*4;
+    px[i]=Math.floor(table[y*256+x]*255);
+    px[i+1]=Math.floor(table[((y+17)&255)*256+((x+37)&255)]*255);
+    px[i+2]=Math.floor(random()*255);
+    px[i+3]=255;
+  }
+}
+const noiseTexture=new THREE.DataTexture(px,256,256,THREE.RGBAFormat);
+noiseTexture.wrapS=noiseTexture.wrapT=THREE.RepeatWrapping;
+noiseTexture.magFilter=THREE.LinearFilter;
+noiseTexture.minFilter=THREE.LinearMipmapLinearFilter;
+noiseTexture.generateMipmaps=true;
+noiseTexture.needsUpdate=true;
+
+// The caldera is a single continuous height field. The two volcanoes
+// share the same sand floor, rather than overlapping cone meshes.
+function elevation(x,z){
+  const wide=fbm(x*.105+15,z*.105-42,4);
+  const detail=fbm(x*.7+7,z*.7+14,3);
+  const sand=.024+.22*(wide-.5)+.045*(detail-.5)
+    +.019*Math.sin(x*1.45+z*.85+wide*9);
+
+  // Bromo: irregular horseshoe rim, deep vent and eroded ash faces.
+  const bx=(x+3.05)/1.12,bz=(z+.9)/.97;
+  const br=Math.sqrt(bx*bx+bz*bz);
+  const ba=Math.atan2(bz,bx);
+  let bromo=0;
+  if(br<8.4){
+    const rim=1.94+.15*Math.sin(3*ba+.7)+.09*Math.sin(7*ba-1.2)
+      +.06*Math.sin(13*ba+.2)+.065*(detail-.5);
+    const r=br/rim;
+    const crest=2.73+.13*Math.sin(ba*4+.8)+.085*Math.sin(ba*9)
+      +.15*(wide-.5)+.12*(detail-.5);
+    const flank=Math.max(0,1-(br-rim)/5.25);
+    const gullies=ba+.052*Math.sin(br*1.5+ba*3)
+      +.028*Math.sin(ba*9+br*.8)+.035*(detail-.5);
+    const g1=Math.pow(.5+.5*Math.sin(gullies*29+1.4*Math.sin(ba*6)),3);
+    const g2=Math.pow(.5+.5*Math.sin(gullies*51+Math.sin(ba*11)),4);
+    const g3=ridged(x*.88+20,z*.88,3);
+    const erosion=(.185*g1+.077*g2+.2*(g3-.35))
+      *smooth(1.55,2.5,br)*(1-smooth(4.7,7.6,br));
+    const outside=crest*Math.pow(flank,1.65)-erosion;
+    const inside=.28+2.44*Math.pow(clamp(r),2.8)
+      +.08*(detail-.5)+.06*Math.sin(ba*19)*smooth(.4,1.0,r);
+    bromo=mix(inside,outside,smooth(.94,1.04,r));
+    bromo=Math.max(0,bromo)*(1-smooth(6.2,8.1,br));
+  }
+
+  // Batok: vegetated, fluted radial ridges and a flattened summit.
+  const tx=(x-3.15)/.99,tz=(z-1.15)/1.02;
+  const tr=Math.sqrt(tx*tx+tz*tz),ta=Math.atan2(tz,tx);
+  let batok=0;
+  if(tr<7.7){
+    const a=ta+.09*Math.sin(ta*4+tr*.48)+.043*Math.sin(ta*8-tr*.7)
+      +.028*(detail-.5);
+    const ridgeA=Math.pow(.5+.5*Math.cos(a*19+.9*Math.sin(ta*5)),.68);
+    const ridgeB=Math.pow(.5+.5*Math.sin(a*37+2.1*Math.sin(ta*4+tr*.5)),1.6);
+    const valley=Math.pow(.5+.5*Math.sin(a*13+ta),3);
+    const radius=5.24+.34*Math.sin(ta*3)+.22*Math.sin(ta*7+1.7);
+    const f=clamp(1-Math.max(0,tr-.64)/radius);
+    const profile=3.94*Math.pow(f,1.51);
+    const weight=smooth(.38,1.35,tr)*(1-smooth(3.9,6.0,tr));
+    const ribs=(.48*(ridgeA-.48)+.19*(ridgeB-.42)-.12*valley)*weight;
+    const broken=(ridged(x*1.6,z*1.6,4)-.38)*.22*weight;
+    batok=Math.max(0,profile+ribs+broken)
+      +(.13*(detail-.5)-.17*(1-smooth(0,.62,tr)))*(1-smooth(4,6,tr));
+    batok*=1-smooth(5.35,7.2,tr);
+  }
+
+  // Broad volcanic complex extending westward.
+  const sx=(x+9.1)/1.35,sz=z+4.1;
+  const sr=Math.sqrt(sx*sx+sz*sz);
+  const sa=Math.atan2(sz,sx);
+  const spur=2.45*Math.pow(clamp(1-sr/7.7),1.57)
+    *(.92+.19*Math.sin(sa*8+sr*.7)+.15*(wide-.5));
+
+  const near=Math.max(0,bromo,batok,spur);
+  const foothills=.5*(Math.sqrt((bromo-batok)*(bromo-batok)+.13)-Math.abs(bromo-batok))
+    *smooth(0,.65,bromo+batok);
+
+  // Tengger caldera walls, progressively softer with distance.
+  const boundary=22+3.8*Math.sin(x*.21)+3.2*(fbm(x*.1+5,z*.06,3)-.5);
+  const wall=smooth(0,8,-z-boundary);
+  const wallShape=1.95+4.9*ridged(x*.088+23,z*.102+61,5)
+    +1.1*fbm(x*.22,z*.18,4);
+  const sideDistance=Math.abs(x)+1.5*Math.sin(z*.18+x*.09);
+  const sides=smooth(12.5,23,sideDistance);
+  const sideH=sides*(1.25+4.7*ridged(x*.128,z*.14+12,5));
+  const farRange=smooth(30,62,-z)*(3.1+7.8*ridged(x*.063+17,z*.074,5));
+
+  // Semeru, beyond the caldera.
+  const vx=(x+8.8)*.86,vz=(z+48)*1.15;
+  const vr=Math.sqrt(vx*vx+vz*vz),va=Math.atan2(vz,vx);
+  let semeru=0;
+  if(vr<30){
+    const slope=clamp(1-vr/29);
+    const channels=.46*Math.sin(va*26+vr*.21)+.3*Math.sin(va*43-vr*.3);
+    semeru=3.6+11.25*Math.pow(slope,1.48)
+      +channels*smooth(.5,6,vr)*slope
+      +.7*(ridged(x*.3,z*.3,3)-.4);
+    semeru*=1-smooth(23,30,vr);
+  }
+
+  // Foreground lookout ridges framing the sea of sand.
+  const frontLine=10.7-0.32*Math.abs(x)+1.45*Math.sin(x*.44+1);
+  const front=smooth(frontLine-3,frontLine+6,z);
+  const overlook=front*(1.2+3.6*ridged(x*.24+41,z*.25+8,4)
+    +.36*detail);
+
+  let h=Math.max(near+foothills,wall*wallShape,sideH,farRange,semeru,overlook);
+  return sand+h+.035*(detail-.5)*smooth(.05,.8,h);
+}
+
+function makeAxis(low,high,centerLow,centerHigh,step){
+  let result=[],v=low;
+  while(v<high){
+    result.push(v);
+    const outside=Math.max(centerLow-v,v-centerHigh,0);
+    v+=step*(1+outside*.19);
+  }
+  result.push(high);
+  return result;
+}
+
+let terrain;
+const sun=new THREE.Vector3(.345,.087,-1).normalize();
+const lightDir=new THREE.Vector3(.46,.225,-1).normalize();
+
+function buildTerrain(){
+  const step=mobile?.067:.048;
+  const xs=makeAxis(-103,103,-13,13,step);
+  const zs=makeAxis(-133,28,-10,12,step);
+  const w=xs.length,h=zs.length,count=w*h;
+  const pos=new Float32Array(count*3);
+  const data=new Float32Array(count*3);
+  const heights=new Float32Array(count);
+  const horizon=new Float32Array(count);
+  const indices=new Uint32Array((w-1)*(h-1)*6);
+  let k=0;
+  for(let j=0;j<h;j++){
+    const z=zs[j];
+    for(let i=0;i<w;i++){
+      const x=xs[i],id=j*w+i;
+      const y=elevation(x,z);
+      heights[id]=y;
+      pos[3*id]=x;
+      pos[3*id+1]=y;
+      pos[3*id+2]=z;
+      const bt=Math.hypot((x-3.15)/1.02,z-1.15);
+      const bm=Math.hypot((x+3.05)/1.12,(z+.9)/.97);
+      const vegetation=(1-smooth(3.55,5.55,bt))*smooth(.06,.7,y)
+        +smooth(11,19,Math.abs(x))*.66
+        +smooth(7.7,12.4,z)*.82;
+      data[3*id]=clamp(vegetation);
+      data[3*id+1]=1-smooth(1.65,2.25,bm);
+      if(i<w-1&&j<h-1){
+        indices[k++]=id;indices[k++]=id+w;indices[k++]=id+1;
+        indices[k++]=id+1;indices[k++]=id+w;indices[k++]=id+w+1;
+      }
+    }
+  }
+
+  // Bake a directional horizon map from the rising sun.
+  // A continuous penumbra avoids hard low-resolution shadow-map edges.
+  for(let j=0;j<h;j++){
+    let q=0;
+    const dz=j?zs[j]-zs[j-1]:0;
+    for(let i=0;i<w;i++){
+      const id=j*w+i;
+      let incoming=-100;
+      if(j){
+        const sx=xs[i]+dz*.46;
+        while(q<w-2&&xs[q+1]<sx)q++;
+        const t=clamp((sx-xs[q])/(xs[q+1]-xs[q]));
+        incoming=mix(horizon[(j-1)*w+q],horizon[(j-1)*w+q+1],t)-dz*.225;
+      }
+      horizon[id]=Math.max(heights[id],incoming);
+      const shadow=1-smooth(.005,.43,incoming-heights[id]);
+      data[3*id+2]=.1+.9*shadow;
+    }
+  }
+
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('geoData',new THREE.BufferAttribute(data,3));
+  geo.setIndex(new THREE.BufferAttribute(indices,1));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+
+  const terrainMaterial=new THREE.ShaderMaterial({
+    uniforms:{
+      uNoise:{value:noiseTexture},
+      uSun:{value:lightDir},
+      uTime:{value:0}
+    },
+    vertexShader:`
+      attribute vec3 geoData;
+      varying vec3 vP;
+      varying vec3 vN;
+      varying vec3 vData;
+      void main(){
+        vP=position;
+        vN=normal;
+        vData=geoData;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }
+    `,
+    fragmentShader:`
+      precision highp float;
+      uniform sampler2D uNoise;
+      uniform vec3 uSun;
+      uniform float uTime;
+      varying vec3 vP;
+      varying vec3 vN;
+      varying vec3 vData;
+
+      float n(vec2 p){
+        return texture2D(uNoise,(p+.5)/256.).r;
+      }
+      float rock(vec2 p){
+        mat2 r=mat2(1.61,1.19,-1.19,1.61);
+        float f=.5*n(p);
+        p=r*p+7.8;f+=.25*n(p);
+        p=r*p+2.7;f+=.125*n(p);
+        p=r*p+16.3;f+=.0625*n(p);
+        return f;
+      }
+      float ridge(vec2 p){
+        return 1.-abs(n(p)*2.-1.);
+      }
+      void main(){
+        vec3 p=vP;
+        vec3 N=normalize(vN);
+        vec3 V=normalize(cameraPosition-p);
+        float dist=length(cameraPosition-p);
+        vec2 uv=p.xz+vec2(p.y*.38,-p.y*.24);
+
+        float coarse=rock(uv*1.65);
+        float grit=rock(uv*12.7+coarse*2.5);
+        float fine=rock(uv*63.+grit*3.3);
+        float strata=sin(p.y*33.+coarse*13.+grit*3.)*.5+.5;
+        float steep=1.-smoothstep(.65,.98,N.y);
+        float ash=smoothstep(.04,.69,p.y);
+        float veg=clamp(vData.x*(.72+.68*coarse),0.,1.);
+        float vent=vData.y;
+
+        float micro=grit*.7+fine*.29;
+        vec3 dp1=dFdx(p);
+        vec3 dp2=dFdy(p);
+        vec3 r1=cross(dp2,N);
+        vec3 r2=cross(N,dp1);
+        float det=dot(dp1,r1);
+        vec3 grad=sign(det)*(dFdx(micro)*r1+dFdy(micro)*r2);
+        float strength=mix(.0016,.009,ash)*max(.2,1.-dist*.009);
+        N=normalize(max(abs(det),.0000001)*N-strength*grad);
+
+        vec3 sand=mix(vec3(.196,.169,.155),vec3(.39,.323,.255),
+                       clamp(coarse*.85+grit*.4,0.,1.));
+        float dunes=sin(uv.x*4.+uv.y*2.3+coarse*6.3);
+        float dustline=pow(max(0.,sin(p.x*2.1+p.z*1.25+coarse*4.)),12.);
+        sand*=.93+.07*dunes+.11*dustline+.12*(fine-.5);
+
+        vec3 volcanic=mix(vec3(.165,.14,.126),vec3(.478,.388,.305),
+                          smoothstep(.13,.82,coarse*.58+grit*.52));
+        volcanic*=.78+.24*grit+.12*strata+.2*fine;
+        volcanic=mix(volcanic,vec3(.119,.114,.113),steep*.38);
+        vec3 green=mix(vec3(.068,.096,.066),vec3(.263,.26,.114),
+                       smoothstep(.15,.85,coarse+.23*grit));
+        green*=.73+.54*grit+.17*fine;
+        green=mix(green,volcanic,.25+steep*.45);
+        vec3 base=mix(sand,volcanic,ash);
+        base=mix(base,green,veg);
+        base=mix(base,vec3(.135,.124,.115)*(.7+coarse*.65),vent*.78);
+        base*=.87+.23*fine;
+
+        float sunlit=max(dot(N,uSun),0.);
+        float shadow=vData.z;
+        float sky=.34+.66*max(N.y,0.);
+        float grazing=pow(1.-max(dot(N,V),0.),3.);
+        float cavity=clamp(.71+.41*coarse+.13*grit,0.,1.);
+        float cloudShadow=.88+.16*smoothstep(.26,.75,
+             n(p.xz*.15+vec2(uTime*.018,41.)));
+        vec3 direct=vec3(2.85,1.69,.81)*sunlit*shadow*cloudShadow;
+        vec3 ambient=mix(vec3(.23,.27,.36),vec3(.51,.6,.78),sky);
+        ambient*=.68+.32*max(N.y,0.);
+        ambient+=vec3(.12,.087,.058)*max(0.,dot(N,vec3(-.5,.2,.6)));
+        vec3 color=base*(ambient*cavity+direct);
+        color+=vec3(.12,.071,.025)*grazing*shadow*sunlit;
+        color*=1.-vent*.26;
+
+        // Rim highlights on exposed mineral faces.
+        vec3 H=normalize(V+uSun);
+        color+=vec3(.16,.103,.055)*pow(max(dot(N,H),0.),22.)
+              *shadow*(.16+.62*steep);
+        gl_FragColor=vec4(color,1.);
+      }
+    `
+  });
+
+  terrain=new THREE.Mesh(geo,terrainMaterial);
+  scene.add(terrain);
+}
+
+const postUniforms={
+  uColor:{value:target.texture},
+  uDepth:{value:target.depthTexture},
+  uNoise:{value:noiseTexture},
+  uInvProjection:{value:new THREE.Matrix4()},
+  uCameraWorld:{value:new THREE.Matrix4()},
+  uCamera:{value:new THREE.Vector3()},
+  uResolution:{value:new THREE.Vector2()},
+  uSun:{value:sun},
+  uTime:{value:0}
+};
+
+const postMaterial=new THREE.ShaderMaterial({
+  uniforms:postUniforms,
+  depthTest:false,depthWrite:false,
+  vertexShader:`
+    varying vec2 vUv;
+    void main(){
+      vUv=uv;
+      gl_Position=vec4(position.xy,0.,1.);
+    }
+  `,
+  fragmentShader:`
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uColor;
+    uniform sampler2D uDepth;
+    uniform sampler2D uNoise;
+    uniform mat4 uInvProjection;
+    uniform mat4 uCameraWorld;
+    uniform vec3 uCamera;
+    uniform vec3 uSun;
+    uniform vec2 uResolution;
+    uniform float uTime;
+
+    #define STEAM_STEPS ${mobile?22:32}
+    #define MIST_STEPS ${mobile?8:12}
+
+    float sat(float x){return clamp(x,0.,1.);}
+    float hash12(vec2 p){
+      vec3 p3=fract(vec3(p.xyx)*.1031);
+      p3+=dot(p3,p3.yzx+33.33);
+      return fract((p3.x+p3.y)*p3.z);
+    }
+    float noise2(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.-2.*f);
+      return texture2D(uNoise,(i+f+.5)/256.).r;
+    }
+    float noise3(vec3 p){
+      vec3 i=floor(p),f=fract(p);
+      f=f*f*(3.-2.*f);
+      vec2 uv=i.xy+vec2(37.,17.)*i.z+f.xy;
+      vec2 rg=texture2D(uNoise,(uv+.5)/256.).rg;
+      return mix(rg.r,rg.g,f.z);
+    }
+    float fb2(vec2 p){
+      mat2 r=mat2(1.69,1.13,-1.13,1.69);
+      float f=.51*noise2(p);
+      p=r*p+9.;f+=.253*noise2(p);
+      p=r*p+13.;f+=.125*noise2(p);
+      p=r*p+4.;f+=.063*noise2(p);
+      p=r*p+7.;f+=.032*noise2(p);
+      return f;
+    }
+    float fb3(vec3 p){
+      float f=.54*noise3(p);
+      p=p*2.04+vec3(13.3,7.1,9.7);f+=.27*noise3(p);
+      p=p*2.03+vec3(4.9,27.3,3.1);f+=.135*noise3(p);
+      p=p*2.01+14.5;f+=.065*noise3(p);
+      return f;
+    }
+
+    vec3 skyColor(vec3 rd){
+      float h=max(rd.y,0.);
+      float mu=max(dot(rd,uSun),0.);
+      float sunDist=length(rd-uSun);
+      float warm=pow(mu,7.);
+      vec3 horizon=mix(vec3(.88,.49,.32),vec3(1.42,.775,.34),warm);
+      vec3 middle=mix(vec3(.315,.433,.595),vec3(.64,.495,.415),warm);
+      vec3 zenith=vec3(.068,.171,.342);
+      vec3 sky=mix(horizon,middle,1.-exp(-h*5.8));
+      sky=mix(sky,zenith,smoothstep(.13,.75,h));
+      sky+=vec3(.68,.31,.105)*exp(-sunDist*5.);
+      sky+=vec3(1.2,.66,.235)*exp(-sunDist*17.);
+      sky+=vec3(1.25,.81,.35)*exp(-sunDist*49.);
+
+      // High cirrus and lower broken cloud layers at different speeds.
+      if(rd.y>-.035){
+        vec2 p=rd.xz/(max(rd.y,.008)+.072);
+        p.x*=.7;
+        vec2 drift=vec2(uTime*.012,uTime*.002);
+        float cirrus=fb2(p*vec2(1.8,5.8)+drift*1.8+37.);
+        float cirrusMask=smoothstep(.445,.775,cirrus)
+                       *smoothstep(.015,.12,h)*.43;
+        vec3 highCloud=mix(vec3(.62,.614,.65),vec3(1.39,.88,.55),warm);
+        sky=mix(sky,highCloud,cirrusMask);
+
+        vec2 q=p*vec2(.64,1.23)+drift+vec2(2.1,7.5);
+        float density=fb2(q+fb2(q*.8)*1.45);
+        float detail=fb2(q*3.6+drift*1.4+11.);
+        float field=density*.83+detail*.17;
+        float cloud=smoothstep(.475,.665,field);
+        cloud*=smoothstep(.008,.073,h);
+        cloud*=1.-.65*smoothstep(.5,.92,h);
+        float lit=fb2(q+vec2(.15,-.06));
+        float edge=pow(1.-cloud,2.);
+        vec3 shadowCloud=mix(vec3(.22,.246,.325),vec3(.56,.374,.313),warm);
+        vec3 litCloud=mix(vec3(.76,.701,.66),vec3(1.62,.918,.48),warm);
+        vec3 clouds=mix(shadowCloud,litCloud,
+                         sat(.18+1.02*lit-.52*field+edge*.57));
+        clouds+=vec3(.54,.27,.11)*warm*edge;
+        sky=mix(sky,clouds,cloud*.83);
+      }
+      // Solar disc with a narrow, optically bright edge.
+      float disc=1.-smoothstep(.0145,.0168,sunDist);
+      sky+=vec3(5.4,3.95,2.15)*disc;
+      sky+=vec3(1.8,1.09,.42)*exp(-sunDist*94.);
+      return sky;
+    }
+
+    vec3 aerial(vec3 c,vec3 p,vec3 rd,float d){
+      float mu=max(dot(rd,uSun),0.);
+      float warm=pow(mu,8.);
+      float heightFactor=exp(-max(0.,p.y)*.12);
+      float fogD=max(0.,d-12.);
+      float fog=1.-exp(-fogD*(.013+.017*heightFactor));
+      vec3 cool=vec3(.351,.417,.536);
+      vec3 gold=vec3(.935,.548,.331);
+      vec3 mist=mix(cool,gold,.12+.69*warm);
+      mist+=vec3(.23,.112,.04)*pow(mu,28.);
+      c=mix(c,mist,fog*.93);
+      float distant=smoothstep(35.,125.,d);
+      vec3 horizon=mix(vec3(.605,.49,.466),vec3(1.11,.625,.345),warm);
+      return mix(c,horizon,distant*.56);
+    }
+
+    // Horizontally stratified, wind-driven mist over the sand sea.
+    vec4 mistVolume(vec3 ro,vec3 rd,float end,float jitter){
+      float d0=3.;
+      float d1=min(end,65.);
+      if(d1<d0)return vec4(0.);
+      float stepSize=(d1-d0)/float(MIST_STEPS);
+      float trans=1.;
+      vec3 sum=vec3(0.);
+      float mu=max(dot(rd,uSun),0.);
+      vec3 tint=mix(vec3(.40,.49,.61),vec3(1.21,.728,.398),pow(mu,7.));
+      for(int i=0;i<MIST_STEPS;i++){
+        float d=d0+(float(i)+jitter)*stepSize;
+        vec3 p=ro+rd*d;
+        if(p.y>4.8||p.y<-.5)continue;
+        vec2 uv=p.xz*vec2(.115,.19)+vec2(uTime*.025,-uTime*.009);
+        float field=noise2(uv)+.36*noise2(uv*2.8+7.);
+        float height=.42+.68*field;
+        float layer=exp(-abs(p.y-height)*1.72);
+        float low=exp(-max(0.,p.y)*.71);
+        float density=(.011*low+.092*layer*smoothstep(.39,.95,field))
+                       *smoothstep(8.,18.,d);
+        float alpha=1.-exp(-density*stepSize);
+        sum+=trans*alpha*tint;
+        trans*=1.-alpha;
+      }
+      return vec4(sum,1.-trans);
+    }
+
+    float steamDensity(vec3 p){
+      float h=p.y-.58;
+      if(h<0.||h>10.)return 0.;
+      vec2 center=vec2(-3.05,-.9);
+      center.x-=.16*h+.034*h*h;
+      center.y-=.075*h;
+      center+=vec2(.21*sin(h*1.3-uTime*.43),.15*cos(h*1.5-uTime*.37));
+      vec2 q=p.xz-center;
+      float radius=.62+.16*h+.24*smoothstep(2.,6.,h);
+      float r=length(q/vec2(1.12,.87))/radius;
+      if(r>1.8)return 0.;
+      vec3 uv=vec3(q.x,p.y,q.y)*vec3(.99,.81,1.15);
+      uv.y-=uTime*.46;
+      uv.x+=uTime*.075;
+      float turb=fb3(uv+vec3(17.,3.,8.));
+      float column=1.-smoothstep(.20,1.18,r+turb*.96-.47);
+      float curls=smoothstep(.22,.73,turb+.16*(1.-r));
+      float fade=(1.-smoothstep(4.1,9.65,h))*smoothstep(0.,.75,h);
+      return column*curls*fade*(.91+.14*sin(h*1.9-uTime*.74));
+    }
+
+    vec4 steamVolume(vec3 ro,vec3 rd,float end,float jitter){
+      // Ray / bounding sphere intersection for efficient local ray marching.
+      vec3 center=vec3(-4.9,4.6,-1.25);
+      vec3 oc=ro-center;
+      float b=dot(oc,rd);
+      float c=dot(oc,oc)-37.;
+      float delta=b*b-c;
+      if(delta<0.)return vec4(0.);
+      float t0=max(0.,-b-sqrt(delta));
+      float t1=min(end,-b+sqrt(delta));
+      if(t0>=t1)return vec4(0.);
+      float stepSize=(t1-t0)/float(STEAM_STEPS);
+      vec3 sum=vec3(0.);
+      float trans=1.;
+      float mu=max(dot(rd,uSun),0.);
+      for(int i=0;i<STEAM_STEPS;i++){
+        float d=t0+(float(i)+jitter)*stepSize;
+        vec3 p=ro+rd*d;
+        float density=steamDensity(p);
+        if(density<.003)continue;
+        float neighbor=steamDensity(p+vec3(.31,.34,-.46));
+        float illumination=sat(.59+(density-neighbor)*1.7);
+        float upper=smoothstep(1.2,6.8,p.y);
+        vec3 dark=vec3(.31,.323,.346);
+        vec3 light=mix(vec3(.82,.737,.64),vec3(1.39,.969,.624),upper);
+        vec3 steam=mix(dark,light,illumination*.72+upper*.2);
+        steam+=vec3(.25,.125,.056)*pow(mu,12.)*upper;
+        float a=1.-exp(-density*stepSize*1.58);
+        sum+=trans*a*steam;
+        trans*=1.-a;
+        if(trans<.018)break;
+      }
+      return vec4(sum,1.-trans);
+    }
+
+    vec3 tonemap(vec3 x){
+      return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+    }
+
+    void main(){
+      vec2 uv=vUv;
+      vec2 ndc=uv*2.-1.;
+      vec4 farView=uInvProjection*vec4(ndc,1.,1.);
+      vec3 rd=normalize((uCameraWorld*vec4(farView.xyz/farView.w,0.)).xyz);
+      vec3 ro=uCamera;
+      float depth=texture2D(uDepth,uv).x;
+      vec4 view=uInvProjection*vec4(ndc,depth*2.-1.,1.);
+      float dist=length(view.xyz/view.w);
+      vec3 position=ro+rd*dist;
+      bool isSky=depth>.999995;
+      vec3 sky=skyColor(rd);
+      vec3 color;
+      if(isSky){
+        color=sky;
+        dist=155.;
+      }else{
+        color=texture2D(uColor,uv).rgb;
+        color=aerial(color,position,rd,dist);
+      }
+
+      float jitter=hash12(gl_FragCoord.xy);
+      vec4 fog=mistVolume(ro,rd,dist,jitter);
+      color=color*(1.-fog.a)+fog.rgb;
+      vec4 plume=steamVolume(ro,rd,dist,jitter);
+      color=color*(1.-plume.a)+plume.rgb;
+
+      // Subtle volumetric crepuscular streaks near the sunrise.
+      float mu=max(dot(rd,uSun),0.);
+      vec2 sunDelta=rd.xy-uSun.xy;
+      float angle=atan(sunDelta.y,sunDelta.x);
+      float shaft=noise2(vec2(angle*31.+uTime*.016,18.));
+      shaft+=.46*noise2(vec2(angle*73.,uTime*.022));
+      float halo=pow(mu,28.)*(.25+.75*smoothstep(9.,52.,dist));
+      color+=vec3(.065,.033,.011)*shaft*halo;
+      color+=vec3(.11,.055,.018)*pow(mu,75.);
+
+      // Slight lens halation, restricted to the direction of the sun.
+      float sunDistance=length(rd-uSun);
+      color+=vec3(.12,.061,.018)*exp(-sunDistance*9.);
+      color*=1.12;
+      color=tonemap(color);
+      float lum=dot(color,vec3(.2126,.7152,.0722));
+      color=mix(vec3(lum),color,1.09);
+      color=pow(max(color,vec3(0.)),vec3(.454545));
+      // Filmic split toning.
+      color+=vec3(-.013,.002,.018)*(1.-smoothstep(.18,.74,lum));
+      color+=vec3(.015,.003,-.009)*smoothstep(.42,.88,lum);
+      vec2 lens=uv*(1.-uv);
+      float vignette=pow(max(0.,16.*lens.x*lens.y),.12);
+      color*=mix(.76,1.035,vignette);
+      float grain=hash12(gl_FragCoord.xy+fract(uTime)*120.)-.5;
+      color+=grain*(.009+.012*(1.-lum));
+      gl_FragColor=vec4(color,1.);
+    }
+  `
+});
+
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMaterial);
+screen.frustumCulled=false;
+postScene.add(screen);
+
+// Sunlit airborne ash particles, with soft elliptical profiles and depth occlusion.
+const dustCount=mobile?145:310;
+const dustGeo=new THREE.BufferGeometry();
+const dustPositions=new Float32Array(dustCount*3);
+const dustPhase=new Float32Array(dustCount);
+for(let i=0;i<dustCount;i++){
+  dustPositions[i*3]=(random()-.5)*34;
+  dustPositions[i*3+1]=.3+random()*10;
+  dustPositions[i*3+2]=random()*27-5;
+  dustPhase[i]=random();
+}
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
+dustGeo.setAttribute('phase',new THREE.BufferAttribute(dustPhase,1));
+const dustMat=new THREE.ShaderMaterial({
+  transparent:true,depthTest:false,depthWrite:false,
+  blending:THREE.AdditiveBlending,
+  uniforms:{
+    uTime:{value:0},
+    uResolution:postUniforms.uResolution,
+    uDepth:postUniforms.uDepth,
+    uView:{value:new THREE.Matrix4()},
+    uProjection:{value:new THREE.Matrix4()}
+  },
+  vertexShader:`
+    uniform float uTime;
+    uniform mat4 uView;
+    uniform mat4 uProjection;
+    attribute float phase;
+    varying float vAlpha;
+    varying float vDepth;
+    void main(){
+      vec3 p=position;
+      p.x=mod(p.x+17.+uTime*(.043+.055*phase),34.)-17.;
+      p.y+=.16*sin(uTime*.6+phase*80.)+.05*cos(uTime*1.5+phase*6.);
+      p.z+=.29*sin(uTime*.19+phase*31.);
+      vec4 mv=uView*vec4(p,1.);
+      vec4 clip=uProjection*mv;
+      gl_Position=clip;
+      vDepth=clip.z/clip.w*.5+.5;
+      float d=-mv.z;
+      vAlpha=(.035+.12*phase)*smoothstep(2.,5.,d)
+          *(1.-smoothstep(14.,28.,d))*(.65+.35*sin(uTime*.7+phase*55.));
+      gl_PointSize=clamp((12.+phase*18.)/max(d,1.),1.,4.5);
+      if(d<.3)gl_Position=vec4(3.,3.,3.,1.);
+    }
+  `,
+  fragmentShader:`
+    uniform sampler2D uDepth;
+    uniform vec2 uResolution;
+    varying float vAlpha;
+    varying float vDepth;
+    void main(){
+      float depth=texture2D(uDepth,gl_FragCoord.xy/uResolution).r;
+      if(vDepth>depth)discard;
+      vec2 p=gl_PointCoord-.5;
+      float a=exp(-dot(p,p)*20.)*vAlpha;
+      gl_FragColor=vec4(1.,.779,.49,a);
+    }
+  `
+});
+const dust=new THREE.Points(dustGeo,dustMat);
+dust.frustumCulled=false;
+dust.renderOrder=2;
+postScene.add(dust);
+
+let renderScale=mobile?.84:1;
+let currentW=0,currentH=0;
+function resize(){
+  const maxPixels=mobile?1050000:2300000;
+  const pixelRatio=Math.min(devicePixelRatio||1,mobile?1.25:1.55);
+  let ratio=Math.min(pixelRatio,Math.sqrt(maxPixels/(innerWidth*innerHeight)))*renderScale;
+  currentW=Math.max(1,Math.floor(innerWidth*ratio));
+  currentH=Math.max(1,Math.floor(innerHeight*ratio));
+  renderer.setSize(currentW,currentH,false);
+  target.setSize(currentW,currentH);
+  postUniforms.uResolution.value.set(currentW,currentH);
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=38+Math.max(0,1.28-camera.aspect)*15;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+resize();
+
+let time=0,playing=true;
+let pointerX=0,pointerY=0,dragX=0,dragY=0;
+let xSmooth=0,ySmooth=0,dragging=false,lastX=0,lastY=0;
+const canvas=renderer.domElement;
+canvas.addEventListener('pointerdown',e=>{
+  dragging=true;
+  lastX=e.clientX;lastY=e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(dragging){
+    dragX=clamp(dragX+(e.clientX-lastX)/innerWidth*9,-4.5,4.5);
+    dragY=clamp(dragY+(e.clientY-lastY)/innerHeight*4,-1.4,1.4);
+    lastX=e.clientX;lastY=e.clientY;
+  }else if(e.pointerType==='mouse'){
+    pointerX=(e.clientX/innerWidth-.5)*.6;
+    pointerY=(e.clientY/innerHeight-.5)*.22;
+  }
+});
+function endDrag(){dragging=false}
+canvas.addEventListener('pointerup',endDrag);
+canvas.addEventListener('pointercancel',endDrag);
+canvas.addEventListener('pointerleave',()=>{
+  pointerX=0;pointerY=0;
+});
+canvas.addEventListener('dblclick',()=>{dragX=0;dragY=0});
+
+const pauseButton=document.getElementById('pause');
+function togglePlay(){
+  playing=!playing;
+  pauseButton.innerHTML=playing?
+    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>':
+    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4 20 12 7 20Z"/></svg>';
+  pauseButton.setAttribute('aria-label',playing?'Jeda animasi':'Putar animasi');
+}
+pauseButton.addEventListener('click',togglePlay);
+document.getElementById('fullscreen').addEventListener('click',async()=>{
+  try{
+    if(!document.fullscreenElement){
+      await document.documentElement.requestFullscreen();
+    }else{
+      await document.exitFullscreen();
+    }
+  }catch(e){}
+});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){
+    e.preventDefault();togglePlay();
+  }
+  if(e.key==='r'||e.key==='R'){
+    dragX=dragY=0;
+  }
+});
+
+let frames=0,perfTime=performance.now(),ready=false;
+const look=new THREE.Vector3();
+const duration=96;
+const progress=document.getElementById('progress');
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.055);
+  if(playing)time+=dt;
+  const theta=time*TAU/duration;
+  const portrait=clamp((1.18-camera.aspect)/.7);
+  const ease=1-Math.exp(-dt*2.5);
+  xSmooth+=(dragX+pointerX-xSmooth)*ease;
+  ySmooth+=(dragY+pointerY-ySmooth)*ease;
+
+  // A seamless aerial dolly, with independent pan, crane and focus motion.
+  const glide=Math.sin(theta-.49);
+  const push=Math.cos(theta+.25);
+  const side=3.55*glide;
+  const distance=23.4-1.8*push+portrait*6.6;
+  const height=7.9+.64*Math.sin(theta+.44)+.24*Math.sin(theta*2.0-.6)+portrait*1.2;
+  camera.position.set(
+    side+xSmooth,
+    height+ySmooth*.45,
+    distance+.36*Math.sin(theta*2.)
+  );
+  look.set(
+    -.52+.47*Math.sin(theta-.25)-xSmooth*.15,
+    4.15+.24*Math.cos(theta+.3)+portrait*.15+ySmooth,
+    -.85+.55*Math.sin(theta+.7)
+  );
+  camera.lookAt(look);
+  camera.updateMatrixWorld(true);
+
+  postUniforms.uCamera.value.copy(camera.position);
+  postUniforms.uCameraWorld.value.copy(camera.matrixWorld);
+  postUniforms.uInvProjection.value.copy(camera.projectionMatrixInverse);
+  postUniforms.uTime.value=time;
+  terrain.material.uniforms.uTime.value=time;
+  dustMat.uniforms.uTime.value=time;
+  dustMat.uniforms.uView.value.copy(camera.matrixWorldInverse);
+  dustMat.uniforms.uProjection.value.copy(camera.projectionMatrix);
+
+  renderer.setRenderTarget(target);
+  renderer.setClearColor(0x000000,1);
+  renderer.clear(true,true,true);
+  renderer.render(scene,camera);
+
+  renderer.setRenderTarget(null);
+  renderer.clear(true,true,true);
+  renderer.render(postScene,postCamera);
+  progress.style.width=100*((time%duration)/duration)+'%';
+
+  if(!ready){
+    ready=true;
+    document.getElementById('loading').classList.add('hide');
+    setTimeout(()=>{
+      document.getElementById('ui').classList.add('show');
+    },350);
+    setTimeout(()=>{
+      document.getElementById('loading').remove();
+    },1800);
+    perfTime=performance.now();
+  }
+
+  // Dynamic internal resolution keeps the volumetric pass responsive.
+  frames++;
+  const now=performance.now();
+  if(now-perfTime>3000){
+    const fps=frames*1000/(now-perfTime);
+    if(fps<27&&renderScale>.61){
+      renderScale=Math.max(.60,renderScale-.1);
+      resize();
+    }else if(fps>53&&renderScale<.98){
+      renderScale=Math.min(1,renderScale+.05);
+      resize();
+    }
+    frames=0;perfTime=now;
+  }
+}
+
+requestAnimationFrame(()=>{
+  setTimeout(()=>{
+    buildTerrain();
+    clock.start();
+    animate();
+  },40);
+});
+</script>
+</body>
+</html>
